@@ -1,1 +1,362 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UKP AI GURU - Smart Study Assistant</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:Arial,sans-serif;
+  background:#071326;
+  color:white;
+  min-height:100vh;
+}
+
+header{
+  background:#0c1e38;
+  border-bottom:2px solid #d9ad45;
+  padding:18px;
+  text-align:center;
+}
+
+.logo{
+  font-size:27px;
+  font-weight:bold;
+  color:#f5ca61;
+}
+
+header p{
+  color:#c7d3e4;
+  font-size:13px;
+  margin-top:7px;
+}
+
+.container{
+  max-width:800px;
+  margin:22px auto;
+  padding:12px;
+}
+
+.welcome{
+  text-align:center;
+  padding:20px 10px;
+}
+
+.welcome h2{
+  color:#f5ca61;
+  margin-bottom:10px;
+}
+
+.welcome p{
+  color:#c3d0df;
+  line-height:1.6;
+}
+
+.subjects{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:9px;
+  margin:15px 0;
+}
+
+.subjects button{
+  background:#132b4b;
+  color:#f5ca61;
+  border:1px solid #b99036;
+  padding:10px 13px;
+  border-radius:20px;
+  cursor:pointer;
+}
+
+.chat-box{
+  background:#0d203b;
+  border:1px solid #b99036;
+  border-radius:15px;
+  overflow:hidden;
+}
+
+.chat-title{
+  padding:15px;
+  background:#132b4b;
+  color:#f5ca61;
+  font-weight:bold;
+}
+
+#messages{
+  height:420px;
+  overflow-y:auto;
+  padding:15px;
+}
+
+.message{
+  padding:12px;
+  margin:12px 0;
+  border-radius:12px;
+  max-width:90%;
+  line-height:1.6;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+.bot{
+  background:#193454;
+  border:1px solid #345476;
+}
+
+.user{
+  background:#8d6b27;
+  margin-left:auto;
+  color:white;
+}
+
+.input-area{
+  display:flex;
+  gap:8px;
+  padding:12px;
+  background:#102541;
+}
+
+#question{
+  flex:1;
+  min-width:0;
+  padding:13px;
+  border-radius:10px;
+  border:1px solid #60758e;
+  background:#071326;
+  color:white;
+  outline:none;
+}
+
+.action{
+  border:none;
+  border-radius:10px;
+  padding:12px 15px;
+  background:#d6a83e;
+  color:#071326;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+.action:disabled{
+  opacity:.5;
+}
+
+.footer{
+  text-align:center;
+  padding:20px;
+  color:#91a5bd;
+  font-size:12px;
+}
+
+.back{
+  display:inline-block;
+  margin-top:15px;
+  color:#f5ca61;
+  text-decoration:none;
+}
+
+@media(max-width:480px){
+  #messages{height:390px}
+  .input-area{flex-wrap:wrap}
+  #question{width:100%;flex-basis:100%}
+  .action{flex:1}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">🤖 UKP AI GURU</div>
+  <p>Your Smart Study Partner | Class 6–12</p>
+</header>
+
+<div class="container">
+
+  <div class="welcome">
+    <h2>Welcome to UKP AI GURU!</h2>
+    <p>
+      नमस्ते विद्यार्थी! 👋<br>
+      मैं आपकी पढ़ाई में सहायता करने के लिए तैयार हूँ।
+      अपना सवाल पूछिए।
+    </p>
+  </div>
+
+  <div class="subjects">
+    <button onclick="askSubject('Maths')">📐 Maths</button>
+    <button onclick="askSubject('Science')">🔬 Science</button>
+    <button onclick="askSubject('Social Science')">🌍 SST</button>
+    <button onclick="askSubject('Hindi')">📚 Hindi</button>
+    <button onclick="askSubject('English')">🔤 English</button>
+    <button onclick="askSubject('Sanskrit')">🕉️ Sanskrit</button>
+  </div>
+
+  <div class="chat-box">
+
+    <div class="chat-title">
+      💬 UKP AI GURU Chat
+      <span style="float:right;color:#65dc91">● Ready</span>
+    </div>
+
+    <div id="messages" aria-live="polite">
+      <div class="message bot">
+        नमस्ते! मैं UKP AI GURU हूँ। 😊
+
+        आप Class 6 से 12 तक किसी भी विषय का सवाल पूछ सकते हैं।
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input
+        id="question"
+        type="text"
+        placeholder="अपना सवाल यहाँ लिखें..."
+        maxlength="2000"
+        onkeydown="if(event.key==='Enter') sendMessage()"
+      >
+
+      <button class="action" onclick="startVoice()" title="Voice Input">🎤</button>
+
+      <button class="action" id="sendBtn" onclick="sendMessage()">Send ➤</button>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Powered by UKP NO1 Education
+    <br>
+    <a class="back" href="index.html">← Back to Home</a>
+  </div>
+
+</div>
+
+<script>
+const API_URL =
+"https://ukp-ai-guru.u-k-pandey101.workers.dev/api/chat";
+
+let history = [];
+let busy = false;
+
+const messages = document.getElementById("messages");
+const input = document.getElementById("question");
+const sendBtn = document.getElementById("sendBtn");
+
+function addMessage(text,type){
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.textContent = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  return div;
+}
+
+function askSubject(subject){
+  input.value = subject + " में मेरी मदद कीजिए।";
+  input.focus();
+}
+
+async function sendMessage(){
+
+  if(busy) return;
+
+  const question = input.value.trim();
+
+  if(!question){
+    alert("पहले अपना सवाल लिखिए।");
+    return;
+  }
+
+  addMessage(question,"user");
+  input.value = "";
+
+  busy = true;
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Wait...";
+
+  const loading = addMessage("🤖 UKP AI GURU जवाब तैयार कर रहा है...","bot");
+
+  try{
+
+    const response = await fetch(API_URL,{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        message:question,
+        history:history
+      })
+    });
+
+    const data = await response.json();
+
+    loading.remove();
+
+    if(!response.ok || !data.success){
+      throw new Error(data.error || "AI से जवाब नहीं मिला।");
+    }
+
+    const answer = data.answer || "माफ कीजिए, जवाब उपलब्ध नहीं है।";
+
+    addMessage(answer,"bot");
+
+    history.push(
+      {role:"user",content:question},
+      {role:"assistant",content:answer}
+    );
+
+    history = history.slice(-8);
+
+  }catch(error){
+
+    loading.remove();
+
+    addMessage(
+      "माफ कीजिए! अभी AI से कनेक्शन नहीं हो पाया।\n\nकारण: " + error.message,
+      "bot"
+    );
+
+  }finally{
+
+    busy = false;
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Send ➤";
+    input.focus();
+
+  }
+}
+
+function startVoice(){
+
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+    alert("आपके ब्राउज़र में Voice Input उपलब्ध नहीं है।");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+
+  recognition.lang = "hi-IN";
+  recognition.onresult = function(event){
+    input.value = event.results[0][0].transcript;
+  };
+
+  recognition.onerror = function(){
+    alert("Voice Input काम नहीं कर पाया। दोबारा कोशिश करें।");
+  };
+
+  recognition.start();
+}
+</script>
+
+</body>
+  </html>
+
