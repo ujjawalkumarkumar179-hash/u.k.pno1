@@ -1,1 +1,134 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UKP All Book Notes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5fb;color:#17243b}
+header{background:linear-gradient(135deg,#102b50,#1765a5);color:white;padding:28px 16px;text-align:center}
+header h1{margin:0;font-size:27px}
+header p{margin:10px 0 0;color:#d9eaff}
+main{max-width:900px;margin:auto;padding:20px}
+.search{width:100%;padding:14px;border:1px solid #ccd5e2;border-radius:12px;font-size:16px;margin-bottom:20px}
+.subjects{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.subject{background:white;padding:22px 12px;border-radius:15px;text-align:center;border:1px solid #dce5f0;cursor:pointer}
+.subject h2{font-size:18px;margin:8px 0}
+.subject p{font-size:12px;color:#68788d;margin:0}
+.subject button,.back{background:#145a96;color:white;border:0;padding:10px 17px;border-radius:8px;margin-top:12px}
+#chapters{display:none;background:white;border-radius:14px;padding:18px;margin-top:18px}
+.chapter{padding:13px;border-bottom:1px solid #ddd;cursor:pointer}
+#notes{display:none;background:white;padding:18px;border-radius:14px;margin-top:15px}
+.note{padding:12px;background:#f1f6fc;border-radius:9px;margin:10px 0}
+footer{text-align:center;padding:25px;color:#718096}
+</style>
+</head>
+<body>
+<header>
+<h1>📚 UKP NOTES LIBRARY</h1>
+<p>Class 10 • Bihar Board • All Book Notes</p>
+</header>
+<main>
+<input class="search" id="search" placeholder="🔍 Search Subject or Chapter..." oninput="filterSubjects()">
+<div class="subjects" id="subjects">
+<div class="subject" data-name="mathematics">
+<h2>📐 Mathematics</h2><p>All Chapters • Formulas • One Liners</p>
+<button onclick="openSubject('mathematics')">Open Notes</button></div>
+<div class="subject" data-name="science">
+<h2>🔬 Science</h2><p>Physics • Chemistry • Biology</p>
+<button onclick="openSubject('science')">Open Notes</button></div>
+<div class="subject" data-name="social-science">
+<h2>🌍 Social Science</h2><p>History • Geography • Civics • Economics</p>
+<button onclick="openSubject('social-science')">Open Notes</button></div>
+<div class="subject" data-name="hindi">
+<h2>📖 Hindi</h2><p>All Book • Chapter Notes</p>
+<button onclick="openSubject('hindi')">Open Notes</button></div>
+<div class="subject" data-name="english">
+<h2>🌐 English</h2><p>All Book • Chapter Notes</p>
+<button onclick="openSubject('english')">Open Notes</button></div>
+<div class="subject" data-name="sanskrit">
+<h2>🕉️ Sanskrit</h2><p>All Book • Chapter Notes</p>
+<button onclick="openSubject('sanskrit')">Open Notes</button></div>
+</div>
+<div id="chapters">
+<h2 id="subjectTitle">Chapters</h2>
+<div id="chapterList">Loading...</div>
+<button class="back" onclick="goHome()">← Back to Subjects</button>
+</div>
+<div id="notes">
+<h2 id="noteTitle">Chapter Notes</h2>
+<div id="noteContent"></div>
+<button class="back" onclick="goChapters()">← Back to Chapters</button>
+</div>
+</main>
+<footer>© 2026 U.K.P NO1 Education | Learn • Practice • Succeed</footer>
+<script>
+let currentSubject="";
+let currentChapters=[];
+
+function filterSubjects(){
+let q=document.getElementById("search").value.toLowerCase();
+document.querySelectorAll(".subject").forEach(el=>{
+el.style.display=el.dataset.name.includes(q)?"block":"none";
+});
+}
+
+async function openSubject(subject){
+currentSubject=subject;
+document.getElementById("subjects").style.display="none";
+document.getElementById("notes").style.display="none";
+document.getElementById("chapters").style.display="block";
+document.getElementById("subjectTitle").textContent=subject.toUpperCase()+" CHAPTERS";
+document.getElementById("chapterList").textContent="Loading chapters...";
+try{
+let res=await fetch(subject+".json");
+if(!res.ok) throw new Error("File not found");
+let data=await res.json();
+currentChapters=data.chapters||[];
+let list=document.getElementById("chapterList");
+list.innerHTML="";
+if(!currentChapters.length){
+list.textContent="Notes are coming soon. Chapters will be added here.";
+return;
+}
+currentChapters.forEach((ch,i)=>{
+let div=document.createElement("div");
+div.className="chapter";
+div.textContent=ch.title||("Chapter "+(i+1));
+div.onclick=()=>openChapter(i);
+list.appendChild(div);
+});
+}catch(e){
+document.getElementById("chapterList").textContent="Notes load nahi ho paye. File check karein.";
+}
+}
+
+function openChapter(i){
+let ch=currentChapters[i];
+document.getElementById("chapters").style.display="none";
+document.getElementById("notes").style.display="block";
+document.getElementById("noteTitle").textContent=ch.title||"Chapter Notes";
+let area=document.getElementById("noteContent");
+area.innerHTML="";
+(ch.notes||[]).forEach((n,j)=>{
+let div=document.createElement("div");
+div.className="note";
+div.textContent=(j+1)+". "+n;
+area.appendChild(div);
+});
+if(!(ch.notes||[]).length) area.textContent="इस अध्याय के Notes जल्द जोड़े जाएँगे।";
+}
+function goHome(){
+document.getElementById("chapters").style.display="none";
+document.getElementById("subjects").style.display="grid";
+}
+function goChapters(){
+document.getElementById("notes").style.display="none";
+document.getElementById("chapters").style.display="block";
+}
+</script>
+</body>
+</html>
+
